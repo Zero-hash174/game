@@ -1,109 +1,253 @@
-<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>لعبة التركيز - غبار أوضح وكثيف</title>
-    
-    <!-- تحميل Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- تحميل خط Cairo من Google Fonts --><link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&display=swap" rel="stylesheet">
+    <title>لعبة التركيز - الإصدار الكامل</title>
     
     <style>
+        /* --- تنسيقات CSS (تعمل بدون إنترنت) --- */
+        :root {
+            --bg-color: #111827;
+            --panel-bg: rgba(31, 41, 55, 0.9);
+            --text-white: #ffffff;
+            --blue-600: #2563eb;
+            --blue-700: #1d4ed8;
+            --yellow-400: #facc15;
+            --cyan-400: #22d3ee;
+        }
+
         body {
-            font-family: 'Cairo', sans-serif;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             user-select: none;
             overscroll-behavior: none;
             margin: 0;
             padding: 0;
             overflow: hidden;
-            background: #111827;
+            background: var(--bg-color);
+            color: var(--text-white);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
         }
         
         #gameContainer {
             width: 100vw;
             height: 100vh;
-            max-width: none;
+            position: relative;
         }
 
         #infoPanel {
-            border-radius: 0;
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             z-index: 10;
-            background-color: rgba(31, 41, 55, 0.8);
+            background-color: var(--panel-bg);
             padding: 1rem;
+            box-sizing: border-box;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #374151;
+        }
+
+        .info-text {
+            font-size: 1.2rem;
+            font-weight: 800;
         }
 
         canvas {
             display: block;
             width: 100%;
             height: 100%;
-            background: #111827;
+            background: var(--bg-color);
             touch-action: none;
         }
 
+        /* تنسيق النافذة المنبثقة */
         #modal {
+            position: fixed;
+            inset: 0;
             background-color: rgba(0, 0, 0, 0.9);
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            backdrop-filter: blur(5px);
         }
 
-        /* تنسيق أزرار اختيار الوضع */
+        #modal.hidden {
+            display: none !important;
+        }
+
+        .modal-content {
+            background-color: #1f2937; /* رمادي غامق */
+            color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            text-align: center;
+            max-width: 24rem;
+            width: 100%;
+            border: 1px solid #374151;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        h2 {
+            font-size: 2rem;
+            font-weight: 900;
+            margin-bottom: 1rem;
+            color: var(--blue-600);
+            margin-top: 0;
+        }
+
+        p {
+            font-size: 1.1rem;
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+            color: #d1d5db;
+        }
+
+        /* أزرار التحكم */
+        .mode-container {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            direction: ltr; 
+        }
+
         .control-mode-btn {
-            transition: all 0.2s ease-in-out;
-            border: 2px solid transparent;
+            width: 50%;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            border: 2px solid #374151;
+            transition: all 0.2s;
+            background-color: #374151;
+            color: #9ca3af;
         }
+
+        .control-mode-btn span {
+            display: block;
+            font-size: 0.7rem;
+            font-weight: normal;
+            margin-top: 0.25rem;
+            opacity: 0.8;
+        }
+
         .control-mode-btn.selected {
-            background-color: #3B82F6; /* blue-500 */
-            border-color: #BFDBFE; /* blue-200 */
+            background-color: var(--blue-600);
+            border-color: var(--blue-600);
+            color: white;
             transform: scale(1.05);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
         }
-        .control-mode-btn:not(.selected) {
-            background-color: #6B7280; /* gray-500 */
-            opacity: 0.7;
+
+        /* زر البدء */
+        #startButton {
+            width: 100%;
+            background-color: var(--blue-600);
+            color: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            font-weight: 900;
+            font-size: 1.25rem;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s;
         }
+
+        #startButton:hover {
+            background-color: var(--blue-700);
+        }
+
+        .text-yellow { color: var(--yellow-400); }
+        .text-cyan { color: var(--cyan-400); }
+        
     </style>
 </head>
-<body class="bg-gray-800 text-white flex items-center justify-center">
+<body>
 
     <div id="gameContainer">
         
-        <div id="infoPanel" class="flex justify-between items-center">
-            <span class="text-xl md:text-2xl font-bold">النقاط: <span id="score" class="text-yellow-400">0</span></span>
-            <span class="text-xl md:text-2xl font-bold">السرعة: <span id="speed" class="text-cyan-400">1</span>x</span>
+        <div id="infoPanel">
+            <span class="info-text">النقاط: <span id="score" class="text-yellow">0</span></span>
+            <span class="info-text">السرعة: <span id="speed" class="text-cyan">1</span>x</span>
         </div>
         
         <canvas id="gameCanvas"></canvas>
     </div>
 
-    <!-- شاشة البداية / إعادة اللعب (Modal) --><div id="modal" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 p-4">
-        <div class="bg-white text-gray-900 p-8 rounded-lg shadow-xl text-center max-w-sm w-full">
-            <h2 id="modalTitle" class="text-3xl font-bold mb-4 text-blue-600">لعبة التركيز</h2>
-            <p id="modalMessage" class="text-lg mb-6">حرّك المربع ليمر عبر اللون الذي يطابق الكلمة، وليس لون الكلمة!</p>
+    <div id="modal">
+        <div class="modal-content">
+            <h2 id="modalTitle">لعبة التركيز</h2>
+            <p id="modalMessage">مرر المربع عبر اللون المكتوب، وليس لون النص!</p>
             
-            <!-- أزرار اختيار وضع التحكم --><p class="text-lg mb-3 font-semibold">اختر وضع التحكم:</p>
-            <div class="flex justify-center space-x-4 mb-6" dir="ltr">
-                <button id="modeDirect" class="control-mode-btn selected w-1/2 p-3 rounded-lg font-bold">
+            <div style="margin-bottom: 1rem; font-weight: bold; color: #9ca3af;">اختر طريقة التحكم:</div>
+            <div class="mode-container">
+                <button id="modeDirect" class="control-mode-btn selected">
                     تحكم مباشر
-                    <span class="block text-xs font-normal">(المكعب يتبع إصبعك)</span>
+                    <span>(يتبع إصبعك)</span>
                 </button>
-                <button id="modeOffset" class="control-mode-btn w-1/2 p-3 rounded-lg font-bold">
+                <button id="modeOffset" class="control-mode-btn">
                     تحكم من الأسفل
-                    <span class="block text-xs font-normal">(المكعب ثابت بالأعلى)</span>
+                    <span>(أفضل للجوال)</span>
                 </button>
             </div>
             
-            <p id="finalScore" class="text-2xl font-bold mb-6 hidden"></p>
-            <button id="startButton" class="w-full bg-blue-600 text-white px-8 py-3 rounded-lg font-bold text-xl hover:bg-blue-700 transition-all shadow-lg transform hover:scale-105">
-                ابدأ اللعبة
-            </button>
+            <p id="finalScore" style="font-size: 1.5rem; font-weight: bold; display: none; color: var(--yellow-400);"></p>
+            <button id="startButton">ابدأ اللعبة 🔊</button>
         </div>
     </div>
 
     <script type="module">
+        // --- إعدادات الصوت (بدون ملفات) ---
+        // ننشئ سياق صوتي يعمل داخل المتصفح
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            // التأكد من تفعيل الصوت
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            const now = audioCtx.currentTime;
+
+            if (type === 'win') {
+                // نغمة نجاح (رنين عالي)
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(500, now);
+                oscillator.frequency.exponentialRampToValueAtTime(1000, now + 0.1);
+                
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                
+                oscillator.start(now);
+                oscillator.stop(now + 0.1);
+            } else if (type === 'lose') {
+                // نغمة خسارة (صوت منخفض متناقص)
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.setValueAtTime(200, now);
+                oscillator.frequency.linearRampToValueAtTime(50, now + 0.4);
+                
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                
+                oscillator.start(now);
+                oscillator.stop(now + 0.4);
+            }
+        }
+
         // --- إعدادات اللعبة ---
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
@@ -131,9 +275,8 @@
         const NUM_OBSTACLES = 4;
         const PLAYER_SIZE = 25; 
         const OBSTACLE_HEIGHT = 30;
-        const OFFSET_Y_POSITION = 0.7; // 70% من أسفل الشاشة
+        const OFFSET_Y_POSITION = 0.75; 
 
-        // متغيرات حالة اللعبة
         let player;
         let obstacles = [];
         let particles = [];
@@ -144,12 +287,14 @@
         let animationFrameId;
         let distractorText = { text: '...', color: '#FFFFFF' };
         let playerAnimationProgress = 0;
-        
         let controlMode = 'direct';
 
-        // --- وظائف اللعبة ---
-
         function startGame() {
+            // تفعيل الصوت عند أول نقرة (مهم للمتصفحات)
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
             score = 0;
             gameSpeed = 3;
             gameOver = false;
@@ -161,12 +306,13 @@
             updateScoreUI();
             
             modal.classList.add('hidden');
+            finalScoreElement.style.display = 'none';
             
             resizeCanvas();
             
             const initialY = (controlMode === 'offset') 
                 ? canvas.height * OFFSET_Y_POSITION - (PLAYER_SIZE / 2)
-                : canvas.height - PLAYER_SIZE - 40;
+                : canvas.height - PLAYER_SIZE - 80;
             
             player = {
                 x: canvas.width / 2 - PLAYER_SIZE / 2,
@@ -248,25 +394,20 @@
             if (controlMode === 'offset') {
                 startX = px + Math.random() * player.width; 
                 startY = py + player.height; 
-                
-                // *** زيادة سرعة الجزيئات الأفقية والعمودية، وتقليل العشوائية المفرطة ***
-                particleVX = (Math.random() - 0.5) * 1.5; // نطاق أوسع قليلا للانتشار الأفقي
-                particleVY = Math.random() * 1.5 + 0.8; // سرعة أكبر للأسفل
-                
+                particleVX = (Math.random() - 0.5) * 1.5; 
+                particleVY = Math.random() * 1.5 + 0.8; 
             } else {
                 startX = px + player.width / 2;
                 startY = py + player.height / 2;
-                
-                // *** زيادة تأثير سرعة اللاعب على الجزيئات، وزيادة العشوائية ***
-                particleVX = -velX * 0.2 + (Math.random() - 0.5) * 1.5; // قوة دفع أكبر
-                particleVY = -velY * 0.2 + (Math.random() - 0.5) * 1.5; // قوة دفع أكبر
+                particleVX = -velX * 0.2 + (Math.random() - 0.5) * 1.5; 
+                particleVY = -velY * 0.2 + (Math.random() - 0.5) * 1.5; 
             }
 
             particles.push({
                 x: startX,
                 y: startY,
-                size: Math.random() * 4 + 3, // *** حجم أكبر للجزيئات ***
-                life: 60, // *** عمر أطول للجزيئات (ضعف السابق) ***
+                size: Math.random() * 4 + 2, 
+                life: 40, 
                 vx: particleVX,
                 vy: particleVY,
             });
@@ -278,19 +419,18 @@
                 p.x += p.vx;
                 p.y += p.vy;
                 p.life--;
-                p.size *= 0.98; // *** تلاشي حجم أبطأ (0.98 بدلاً من 0.95) ***
+                p.size *= 0.95; 
 
-                if (p.life <= 0 || p.size < 1) { // *** حد أدنى لحجم الجزيء قبل حذفه ***
+                if (p.life <= 0 || p.size < 0.5) { 
                     particles.splice(i, 1);
                 } else {
-                    ctx.fillStyle = `rgba(255, 255, 255, ${p.life / 60 * 0.7 + 0.3})`; // *** شفافية أولية أعلى ***
+                    ctx.fillStyle = `rgba(255, 255, 255, ${p.life / 40})`; 
                     ctx.beginPath();
                     ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
                     ctx.fill();
                 }
             }
         }
-
 
         function updateScoreUI() {
             scoreElement.innerText = score;
@@ -302,38 +442,35 @@
             gameOver = true;
             cancelAnimationFrame(animationFrameId);
             
+            // تشغيل صوت الخسارة
+            playSound('lose');
+            
             modal.classList.remove('hidden');
-            modalTitle.innerText = "لقد خسرت!";
-            modalMessage.innerText = message || "ركز أكثر في المرة القادمة!";
-            finalScoreElement.innerText = `النقاط النهائية: ${score}`;
-            finalScoreElement.classList.remove('hidden');
-            startButton.innerText = "أعد اللعب";
+            modalTitle.innerText = "انتهت اللعبة!";
+            modalMessage.innerText = message || "حاول مرة أخرى";
+            finalScoreElement.innerText = `النقاط: ${score}`;
+            finalScoreElement.style.display = 'block';
+            startButton.innerText = "إعادة المحاولة";
         }
 
         function gameLoop() {
             if (gameOver) return;
 
-            // 1. مسح الكانفاس
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            // 2. حساب سرعة اللاعب
+            // حساب حركة اللاعب للغبار
             let playerVelX = player.x - player.prevX;
             let playerVelY = (controlMode === 'direct') ? player.y - player.prevY : 0;
             player.prevX = player.x;
             player.prevY = player.y;
 
-            // 3. إنشاء غبار
             const movementMagnitude = Math.sqrt(playerVelX * playerVelX + playerVelY * playerVelY);
-            if (movementMagnitude > 1) { // *** تقليل عتبة الحركة لتوليد غبار أكثر ***
-                for (let i = 0; i < 3; i++) { // *** زيادة عدد الجزيئات المولدة لكل إطار ***
-                    spawnParticle(player.x, player.y, playerVelX, playerVelY);
-                }
+            if (movementMagnitude > 1) { 
+                spawnParticle(player.x, player.y, playerVelX, playerVelY);
             }
             
-            // 4. تحديث ورسم الغبار
             updateAndDrawParticles();
 
-            // 5. تحديث مواقع العوائق
             let rowTopY = Infinity;
             if (obstacles.length > 0) {
                 obstacles.forEach(obs => {
@@ -342,25 +479,28 @@
                 rowTopY = obstacles[0].y;
             }
 
-            // 6. رسم النص المخادع
+            // رسم النص
             ctx.fillStyle = distractorText.color;
-            const fontSize = Math.max(24, Math.min(canvas.width / 12, 48));
-            ctx.font = `900 ${fontSize}px "Cairo", sans-serif`;
+            const fontSize = Math.max(24, Math.min(canvas.width / 10, 50));
+            ctx.font = `900 ${fontSize}px system-ui, sans-serif`; 
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
-            ctx.fillText(distractorText.text, canvas.width / 2, rowTopY - 30);
+            ctx.shadowColor = "rgba(0,0,0,0.5)";
+            ctx.shadowBlur = 10;
+            ctx.fillText(distractorText.text, canvas.width / 2, rowTopY - 20);
+            ctx.shadowBlur = 0;
 
-            // 7. تحديث ورسم العوائق
             let rowPassedScreen = false;
             for (let i = obstacles.length - 1; i >= 0; i--) {
                 const obs = obstacles[i];
                 
                 drawRect(obs, obs.colorData.hex);
-                ctx.strokeStyle = '#111827';
+                // حدود للعوائق
+                ctx.strokeStyle = '#1f2937';
                 ctx.lineWidth = 2;
                 ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
 
-                // التحقق من الاصطدام باللاعب
+                // التحقق من الاصطدام
                 if (
                     player.x < obs.x + obs.width &&
                     player.x + player.width > obs.x &&
@@ -368,12 +508,14 @@
                     player.y + player.height > obs.y
                 ) {
                     if (obs.colorData.hex === currentCorrectColor.hex) {
+                        // --- نقطة صحيحة ---
                         score++;
+                        playSound('win'); // تشغيل صوت الفوز
                         updateScoreUI();
                         generateObstacleRow();
                         playerAnimationProgress = 1;
                     } else {
-                        endGame(`لقد اصطدمت باللون ${obs.colorData.name}!`);
+                        endGame(`اصطدمت بـ ${obs.colorData.name}!`);
                     }
                     break;
                 }
@@ -383,28 +525,23 @@
                 }
             }
 
-            // 8. رسم اللاعب
+            // رسم اللاعب
             let playerScale = 1;
             if (playerAnimationProgress > 0) {
-                playerScale = 1 + Math.sin(playerAnimationProgress * Math.PI) * 0.2;
-                playerAnimationProgress -= 0.05;
+                playerScale = 1 + Math.sin(playerAnimationProgress * Math.PI) * 0.3;
+                playerAnimationProgress -= 0.1;
                 if (playerAnimationProgress < 0) playerAnimationProgress = 0;
             }
             drawRect(player, player.color, playerScale);
 
-
-            // 9. التحقق من تفويت الصف
             if (rowPassedScreen && !gameOver) {
-                endGame("لقد فاتك الصف بالكامل!");
+                endGame("فاتك الدور!");
             }
 
-            // 10. طلب الإطار التالي
             if (!gameOver) {
                 animationFrameId = requestAnimationFrame(gameLoop);
             }
         }
-
-        // --- مستمعو الأحداث ---
 
         function movePlayer(e) {
             if (gameOver) return;
@@ -430,6 +567,7 @@
                 newY = clientY - rect.top - player.height / 2;
             }
 
+            // تقييد الحركة داخل الشاشة
             if (newX < 0) newX = 0;
             if (newX + player.width > canvas.width) newX = canvas.width - player.width;
             
@@ -480,4 +618,3 @@
     </script>
 </body>
 </html>
-
